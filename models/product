@@ -1,0 +1,37 @@
+Product:
+    id
+
+    name
+    price
+    discount
+    description 
+    photo
+
+    categories
+    descriptions
+
+ProductDescription:
+    id
+    productId 
+
+    title
+    description
+    order_number
+    photo    
+    video
+
+    product
+    descriptionCharacteristic
+
+DescriptionCharacteristic:
+    id
+    descriptionId 
+
+    title
+    description
+   
+Category:
+    id
+    productId
+
+    name

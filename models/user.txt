@@ -1,0 +1,17 @@
+User:
+    id
+    
+    firstName
+    lastName
+    middleName
+    email
+    hashPassword
+    phomeNumber
+
+    orders
+
+Cart:
+    id
+    userId
+    
+    products

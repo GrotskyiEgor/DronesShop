@@ -1,0 +1,62 @@
+Order:
+    id
+    userId
+
+    
+    comment
+    paid
+    paymentMethod
+
+    user
+    products
+    delivery
+
+OrderItem:
+    id
+    orderId                 // внешний ключ на Order
+    productId               // внешний ключ на Product
+
+    quantity                // количество единиц товара
+    priceAtPurchase         // цена 1 шт. на момент оформления заказа
+    discountAtPurchase      // скидка на момент оформления заказа
+
+    order                   // связь N:1 с Order
+    product                 // связь N:1 с Product
+
+
+Delivery:
+    id
+    orderId                 // внешний ключ на Order
+
+    method                  // 'np_warehouse' | 'np_postomat' | 'np_courier' | 'kyiv_express'
+    status                  // 'pending' | 'ttn_created' | 'in_transit' | 'delivered'
+    cost                    // стоимость доставки
+    
+    ttnNumber               // номер накладной НП ('20450000000000')
+    ttnRef                  // UUID накладной для управления через API
+    
+    recipientFirstName      // Имя получателя (для API НП)
+    recipientLastName       // Фамилия получателя (для API НП)
+    recipientPatronymic     // Отчество получателя (для API НП)
+    recipientPhone          // Телефон получателя (380XXXXXXXXX)
+
+    order                   // связь 1:1 с Order
+    address                 // связь 1:1 с DeliveryAddress
+
+
+DeliveryAddress:
+    id
+    deliveryId              // внешний ключ на Delivery
+
+    cityRef                 // UUID города из API НП
+    cityName                // название города («Дніпро»)
+
+    warehouseRef            // UUID отделения/поштомата (nullable)
+    warehouseName           // текст отделения («Відділення №1: вул. Маршала Малиновського, 114»)
+
+    streetRef               // UUID улицы (только для курьера, nullable)
+    streetName              // название улицы текстом (nullable)
+    building                // номер дома (nullable)
+    flat                    // номер квартиры (nullable)
+
+    delivery                // связь 1:1 с Delivery
