@@ -5,10 +5,11 @@ User:
     lastName
     middleName
     email
-    hashPassword
+    passwordHash 
     phomeNumber
 
     orders
+    sessions     RefreshSession[]
 
 Cart:
     id

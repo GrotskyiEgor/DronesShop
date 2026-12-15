@@ -1,0 +1,19 @@
+// use prisma-8
+
+enum PaymentMethod {
+  CARD
+  CASH
+  APPLE_PAY
+  GOOGLE_PAY
+  CRYPTO
+}
+
+model Order {
+  id       Int           @id @default(autoincrement())
+  userId   Int
+  comments String?
+  paid     Boolean       @default(false)
+  method   PaymentMethod @default(CARD)
+  user     User          @relation(fields: [userId], references: [id])
+  orderItems OrderItem[]
+}

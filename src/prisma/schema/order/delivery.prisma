@@ -1,0 +1,32 @@
+// use prisma-8
+
+enum DeliveryMethod {
+  POST_OFFICE
+  PARCEL_LOCKER
+  COURIER
+  PICKUP
+}
+
+enum DeliveryStatus {
+  CREATED
+  SHIPPED
+  IN_TRANSIT
+  DELIVERED
+  CANCELLED
+}
+
+model Delivery {
+  id                  Int              @id @default(autoincrement())
+  orderId             Int              @unique
+  method              DeliveryMethod
+  order               Order            @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  address             DeliveryAddress?
+  status              DeliveryStatus   @default(CREATED)
+  cost                Decimal          @default(0)
+  ttnNumber           String?
+  ttnRef              String
+  recipientFirstName  String
+  recipientLastName   String
+  recipientPatronymic String?
+  recipientPhone      String
+}

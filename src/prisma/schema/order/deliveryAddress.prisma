@@ -1,0 +1,15 @@
+// use prisma-8
+
+model DeliveryAddress {
+  id            Int      @id @default(autoincrement())
+  deliveryId    Int      @unique
+  delivery      Delivery @relation(fields: [deliveryId], references: [id], onDelete: Cascade)
+  cityRef       String
+  cityName      String
+  warehouseRef  String
+  warehouseName String
+  streetRef     String
+  streetName    String
+  building      String
+  flat          String
+}

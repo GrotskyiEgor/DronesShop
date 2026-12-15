@@ -1,0 +1,12 @@
+    // use prisma-8
+
+model DescriptionCharacteristic {
+    id Int  @id @default(autoincrement())
+    title String
+    description String? 
+
+    productDescriptionId Int
+    productDescription ProductDescription @relation(fields: [productDescriptionId], references: [id], onDelete: Cascade)
+
+    @@index([productDescriptionId])
+}

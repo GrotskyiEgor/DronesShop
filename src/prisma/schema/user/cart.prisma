@@ -1,0 +1,7 @@
+// use prisma-8
+model Cart {
+  id     Int  @id @default(autoincrement())
+  userId Int  @unique
+
+  user   User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
