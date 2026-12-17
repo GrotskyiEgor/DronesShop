@@ -1,11 +1,23 @@
 // use prisma-8
+
 model User {
   id           Int      @id @default(autoincrement())
   firstName    String
-  lastName     String
-  middleName   String
+  lastName     String?
+  middleName   String?
   email        String   @unique
-  hashPassword String
+  passwordHash String
+
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @onCreate(now()) @onUpdate(now())
+}
+
+model PendingUser {
+  id           Int      @id @default(autoincrement())
+  email        String   @unique
+  firstName    String
+  passwordHash String
+  tokenHash    String
 
   createdAt    DateTime @default(now())
   updatedAt    DateTime @onCreate(now()) @onUpdate(now())

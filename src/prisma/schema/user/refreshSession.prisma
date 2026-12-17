@@ -1,4 +1,5 @@
 // use prisma-8
+
 model RefreshSession {
   id        Int      @id @default(autoincrement())
   userId    Int
