@@ -9,8 +9,10 @@ import { createAuthCookies } from "../transport/cookies/auth-cookies.js";
 import { createAuthHandlers } from "../transport/handlers/auth.js";
 import { createRequireAuth } from "../transport/middlewares/require-auth.js";
 import { createAuthRouter } from "../transport/routers/auth.js";
+import { createMailService } from "../services/email/email.js";
 
 export function createAuthModule(db: Database, config: Config) {
+
 	const tokens = createTokenService(config.jwt);
 	const cookies = createAuthCookies(config.jwt);
 	const service = createAuthService({
@@ -18,6 +20,11 @@ export function createAuthModule(db: Database, config: Config) {
 		sessions: createRefreshSessionRepository(db),
 		passwords: createPasswordHasher(config.passwordPepper),
 		tokens,
+		mailer: createMailService({
+			...config.smtp,
+			appUrl: config.appUrl,
+			verifyTtlMs: config.jwt.verifyTtlMs,
+		}),
 		refreshTtlMs: config.jwt.refreshTtlMs,
 	});
 	const requireAuth = createRequireAuth(tokens, cookies);

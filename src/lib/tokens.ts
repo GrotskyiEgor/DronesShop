@@ -1,5 +1,5 @@
-import { createHash, randomUUID } from "node:crypto";
 import jwt from "jsonwebtoken";
+import { createHash, randomUUID } from "node:crypto";
 import type { TokenService } from "../services/auth/auth.types.js";
 import { UnauthorizedError } from "../shared/errors.js";
 
@@ -8,6 +8,8 @@ type TokenKind = "access" | "refresh";
 export interface TokenServiceOptions {
 	accessSecret: string;
 	refreshSecret: string;
+	verifySecret: string;
+	verifyTtlMs: number;
 	accessTtlMs: number;
 	refreshTtlMs: number;
 }
@@ -24,6 +26,8 @@ interface VerifyParams {
 	type: TokenKind;
 	secret: string;
 }
+
+
 
 export function createTokenService(options: TokenServiceOptions): TokenService {
 	function sign({ userId, type, secret, ttlMs }: SignParams): string {
@@ -51,6 +55,8 @@ export function createTokenService(options: TokenServiceOptions): TokenService {
 			throw new UnauthorizedError();
 		}
 	}
+
+	
 
 	return {
 		signAccess: (userId) =>
@@ -80,5 +86,26 @@ export function createTokenService(options: TokenServiceOptions): TokenService {
 				secret: options.refreshSecret,
 			}),
 		hash: (token) => createHash("sha256").update(token).digest("hex"),
+		signEmailVerification: (email) =>
+			jwt.sign({ type: "verify-email" }, options.verifySecret, {
+				algorithm: "HS256",
+				subject: email,
+				expiresIn: Math.floor(options.verifyTtlMs / 1000),
+				jwtid: randomUUID(),
+			}),
+		verifyEmailVerification: (token) => {
+			try {
+				const data = jwt.verify(token, options.verifySecret, { algorithms: ["HS256"] });
+				if (
+					typeof data === "string" ||
+					data.type !== "verify-email" ||
+					typeof data.sub !== "string"
+				)
+					throw new Error();
+				return data.sub;
+			} catch {
+				throw new UnauthorizedError("Invalid or expired token");
+			}
+		},
 	};
 }

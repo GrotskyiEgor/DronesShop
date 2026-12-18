@@ -1,25 +1,38 @@
 import nodemailer from "nodemailer";
-import { config } from "../../config.js";
+import type { MailService } from "../auth/auth.types.js";
 import { verifyEmailTemplate } from "./templates/verify-email.js";
 
-const transporter = nodemailer.createTransport({
-	host: config.smtp.host,
-	port: config.smtp.port,
-	secure: config.smtp.port === 465,
-	...(config.smtp.user && {
-		auth: { user: config.smtp.user, pass: config.smtp.password },
-	}),
-});
+export interface MailServiceOptions {
+	host: string;
+	port: number;
+	user: string;
+	password: string;
+	from: string;
+	appUrl: string;
+	verifyTtlMs: number;
+}
 
-export class EmailService {
-	async sendVerification(to: string, token: string) {
-		// const link = `${config.appUrl}/verify-email?token=${token}`;
+export function createMailService(options: MailServiceOptions): MailService {
+	const transporter = nodemailer.createTransport({
+		host: options.host,
+		port: options.port,
+		secure: options.port === 465,
+		...(options.user && { auth: { user: options.user, pass: options.password } }),
+	});
 
-		await transporter.sendMail({
-			from: config.smtp.from,
-			to,
-			// ...verifyEmailTemplate(link, token),
-            ...verifyEmailTemplate(token),
-		});
-	}
+	return {
+		async sendVerification({ to, firstName, token }) {
+			const link = `${options.appUrl}/verify-email?token=${encodeURIComponent(token)}`;
+			await transporter.sendMail({
+				from: options.from,
+				to,
+				...verifyEmailTemplate({
+					firstName,
+					link,
+					token,
+					ttlMinutes: Math.round(options.verifyTtlMs / 60000),
+				}),
+			});
+		},
+	};
 }

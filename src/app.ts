@@ -14,9 +14,10 @@ const app = express();
 app.use(cors({ origin: config.corsOrigin, credentials: true }));
 app.use(express.json({ limit: "100kb" }));
 app.use(cookieParser());
-app.use(errorHandler);
 
 app.use(ROUTES.AUTH, createAuthModule(db, config));
+
+app.use(errorHandler);
 
 app.listen(config.port, () => {
 	console.log(`API listening on ${config.port}`);

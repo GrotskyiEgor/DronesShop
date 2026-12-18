@@ -1,5 +1,5 @@
 import { type RequestHandler, Router } from "express";
-import { loginSchema, registerSchema, verifyEmailSchema } from "../dto/auth/requests.js";
+import {loginSchema, registerSchema, resendVerificationSchema, verifyEmailSchema,} from "../dto/auth/requests.js";
 import type { AuthHandlers } from "../handlers/auth.js";
 import { validate } from "../middlewares/validate.js";
 
@@ -17,8 +17,8 @@ export function createAuthRouter(
 	router.post("/login", validate({ body: loginSchema }), handlers.login);
 	router.post("/refresh", handlers.refresh);
 	router.post("/logout", handlers.logout);
-	router.post('/verify-email', validate({ body: verifyEmailSchema }), handlers.verifyEmail);
-	//router.post('/resend-verification-email', handlers.resendVerificationEmail);
+	router.post("/verify-email", validate({ body: verifyEmailSchema }), handlers.verifyEmail);
+	router.post("/resend-verification", validate({ body: resendVerificationSchema }), handlers.resendVerification);
 	router.get("/me", requireAuth, handlers.me);
 	return router;
 }

@@ -22,7 +22,6 @@ export const config = {
 	databaseUrl: required("DATABASE_URL"),
 	corsOrigin: process.env.CORS_ORIGIN ?? "http://localhost:3001",
 	passwordPepper: Buffer.from(required("PASSWORD_PEPPER"), "hex"),
-    emailCookieTime: positiveInt("TOKEN_VERIFY_TIME", 1000 * 60 * 60 * 24),
 	appUrl: process.env.APP_URL ?? "http://localhost:3001",
 	jwt: {
 		accessSecret: required("JWT_ACCESS_SECRET"),

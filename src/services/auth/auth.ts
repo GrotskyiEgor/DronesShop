@@ -1,72 +1,83 @@
-import { randomInt } from "node:crypto";
 import { Temporal } from "temporal-polyfill";
-import { InvalidDataError, UnauthorizedError } from "../../shared/errors.js";
-import { verifyEmailTemplate } from "../email/templates/verify-email.js";
+import type { PublicUser } from "../../domain/user/entity.js";
+import { ConflictError, UnauthorizedError } from "../../shared/errors.js";
 import type { AuthService, AuthServiceDeps } from "./auth.types.js";
 
-function generateVerificationCode(): string {
-	const digits = randomInt(0, 1000000).toString().padStart(6, "0");
-	const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
-	const letters = Array.from({ length: 6}, () => alphabet.charAt(randomInt(0, alphabet.length)));
-
-	return [...digits, ...letters]
-		.sort(() => randomInt(0, 2) - 1)
-		.join("");
-}
+const RESEND_COOLDOWN_MS = 60_000;
 
 export function createAuthService({
-	users,
-	sessions,
-	passwords,
-	tokens,
-	refreshTtlMs,
+	users, sessions, passwords, tokens, mailer, refreshTtlMs,
 }: AuthServiceDeps): AuthService {
 	const refreshExpiresAt = () =>
 		Temporal.Now.instant().add({ milliseconds: refreshTtlMs });
 
+	async function startSession(user: PublicUser) {
+		const refreshToken = tokens.signRefresh(user.id);
+		await sessions.create({
+			userId: user.id,
+			expiresAt: new Date(refreshExpiresAt().epochMilliseconds),
+			tokenHash: tokens.hash(refreshToken),
+		});
+		return {
+			user: { id: user.id, email: user.email },
+			accessToken: tokens.signAccess(user.id),
+			refreshToken,
+		};
+	}
+
 	return {
 		async register(input) {
-            const firstName = input.firstName.trim();
 			const email = input.email.trim().toLowerCase();
-            const password = input.password.trim();
-            const confirmPassword = input.confirmPassword.trim();
+			const firstName = input.firstName.trim();
 
-            if (password !== confirmPassword) {
-                throw new InvalidDataError("Passwor and confirm password not same,");
-            }
-            
-            const token = generateVerificationCode()
-            console.log(token)
-            verifyEmailTemplate(token)
-            const tokenHash = tokens.hash(token);
-			const passwordHash = await passwords.hash(password);
-			const user = await users.createPendingUser({ email, passwordHash, firstName, tokenHash});
-			return { id: user.id, email: user.email };
+			if (await users.getByEmail(email)) throw new ConflictError("Email");
+
+			const passwordHash = await passwords.hash(input.password);
+			const token = tokens.signEmailVerification(email);
+
+			await users.savePendingUser({
+				email, firstName, passwordHash, tokenHash: tokens.hash(token),
+			});
+			await mailer.sendVerification({ to: email, firstName, token });
 		},
+
+		async verifyEmail(token) {
+			const email = tokens.verifyEmailVerification(token);
+			const pending = await users.getPendingUserByEmail(email);
+
+			if (!pending || pending.tokenHash !== tokens.hash(token)) {
+				throw new UnauthorizedError("Invalid or expired token");
+			}
+
+			const user = await users.create({
+				email: pending.email,
+				firstName: pending.firstName,
+				passwordHash: pending.passwordHash,
+			});
+			await users.deletePendingUserById(pending.id);
+
+			return startSession(user);
+		},
+
+		async resendVerification(rawEmail) {
+			const email = rawEmail.trim().toLowerCase();
+			const pending = await users.getPendingUserByEmail(email);
+			if (!pending) return;
+
+			if (Date.now() - pending.updatedAt.getTime() < RESEND_COOLDOWN_MS) return;
+
+			const token = tokens.signEmailVerification(email);
+			await users.updatePendingUserToken({ email, tokenHash: tokens.hash(token) });
+			await mailer.sendVerification({ to: email, firstName: pending.firstName, token });
+		},
+
 		async login(input) {
 			const email = input.email.trim().toLowerCase();
 			const user = await users.getByEmail(email);
-
-			if (
-				!user ||
-				!(await passwords.verify(user.passwordHash, input.password))
-			) {
+			if (!user || !(await passwords.verify(user.passwordHash, input.password))) {
 				throw new UnauthorizedError("Invalid credentials");
 			}
-
-			const refreshToken = tokens.signRefresh(user.id);
-
-			await sessions.create({
-				userId: user.id,
-				expiresAt: new Date(refreshExpiresAt().epochMilliseconds),
-				tokenHash: tokens.hash(refreshToken),
-			});
-
-			return {
-				user: { id: user.id, email: user.email },
-				accessToken: tokens.signAccess(user.id),
-				refreshToken,
-			};
+			return startSession(user);
 		},
 		async refresh(refreshToken) {
 			const userId = tokens.verifyRefresh(refreshToken);
@@ -109,27 +120,6 @@ export function createAuthService({
 				return;
 			}
 			await sessions.deleteByHash(tokens.hash(token));
-		},
-		async verifyEmail(token, email) {
-			const tokenHash = tokens.hash(token);
-			const pendingUser = await users.getPendingUserByEmail(email);
-
-			if (!pendingUser) {
-				throw new UnauthorizedError("Pending user not found");
-			}
-
-			if (pendingUser.tokenHash !== tokenHash) {
-				throw new UnauthorizedError("Invalid token or email");
-			}
-
-			const user = await users.create({
-				firstName: pendingUser.firstName,
-				email: pendingUser.email,
-				passwordHash: pendingUser.passwordHash,
-			});
-
-			await users.deletePendingUserById(pendingUser.id);
-            return;
-		},
+		}
 	};
 }

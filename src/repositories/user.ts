@@ -26,20 +26,17 @@ export function createUserRepository(database: Database): UserRepository {
 				throw error;
 			}
 		},
-        async createPendingUser(data) {
-			try {
-                
-				return await database.orm.public.PendingUser.create(data);
-			} catch (error) {
-				if (
-					error instanceof Error &&
-					"sqlState" in error &&
-					error.sqlState === "23505"
-				) {
-					throw new ConflictError("Email");
-				}
-				throw error;
+        async savePendingUser(data) {
+			const table = database.orm.public.PendingUser;
+			const existing = await table.where({ email: data.email }).first();
+			if (existing) {
+				await table.where({ email: data.email }).update(data);
+			} else {
+				await table.create(data);
 			}
+		},
+		async updatePendingUserToken({ email, tokenHash }) {
+			await database.orm.public.PendingUser.where({ email }).update({ tokenHash });
 		},
 		async getById(id) {
 			return database.orm.public.User.where({ id: id }).first();

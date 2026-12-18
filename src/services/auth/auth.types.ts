@@ -2,12 +2,6 @@ import type { RefreshSessionRepository } from "../../domain/refresh-session/repo
 import type { PublicUser } from "../../domain/user/entity.js";
 import type { UserRepository } from "../../domain/user/repository.js";
 
-export interface AuthInput {
-	email: string;
-	password: string;
-    firstName: string;
-}
-
 export interface PasswordHasher {
 	hash(password: string): Promise<string>;
 	verify(hash: string, password: string): Promise<boolean>;
@@ -18,7 +12,19 @@ export interface TokenService {
 	signRefresh(userId: number): string;
 	verifyAccess(token: string): number;
 	verifyRefresh(token: string): number;
+	signEmailVerification(email: string): string;
+	verifyEmailVerification(token: string): string;
 	hash(token: string): string;
+}
+
+export interface VerificationMail {
+	to: string;
+	firstName: string;
+	token: string;
+}
+
+export interface MailService {
+	sendVerification(mail: VerificationMail): Promise<void>;
 }
 
 export interface AuthServiceDeps {
@@ -26,6 +32,7 @@ export interface AuthServiceDeps {
 	sessions: RefreshSessionRepository;
 	passwords: PasswordHasher;
 	tokens: TokenService;
+	mailer: MailService;
 	refreshTtlMs: number;
 }
 
@@ -41,14 +48,16 @@ export interface LoginInput {
 
 export interface RegisterInput extends LoginInput {
 	firstName: string;
-    confirmPassword: string;
 }
 
+export type AuthResult = { user: PublicUser } & AuthTokens;
+
 export interface AuthService {
-	register(input: RegisterInput): Promise<PublicUser>;
-	login(input: LoginInput): Promise<{ user: PublicUser } & AuthTokens>;
+	register(input: RegisterInput): Promise<void>;
+	verifyEmail(token: string): Promise<AuthResult>;
+	resendVerification(email: string): Promise<void>;
+	login(input: LoginInput): Promise<AuthResult>;
 	refresh(refreshToken: string): Promise<AuthTokens>;
 	me(userId: number): Promise<PublicUser>;
 	logout(refreshToken?: string): Promise<void>;
-    verifyEmail(token: string, email: string): Promise<void>;
 }
